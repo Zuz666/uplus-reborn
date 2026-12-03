@@ -12,16 +12,21 @@ import tracemalloc
 from collections import deque
 from dataclasses import fields, is_dataclass
 from types import MappingProxyType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from aiohttp import ClientSession, ClientWebSocketResponse, WSMsgType
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+if TYPE_CHECKING:
+    from aiohttp import ClientSession, ClientWebSocketResponse
 
 DOMAIN = "uplus_reborn"
 SECOND_DEVICE_ID = "020000000002"
 HEADER = struct.Struct(">II32s32sII")
 LIMITS = {"operations": 1800, "events": 54000, "raw_bytes": 4194304}
 SYNTHETIC_SECRET = "fixture-unrelated-cloud-secret-not-for-trace"
+_LONG_HISTORY_CASES = (
+    ("4", 4, 960, 1200, 36000, 4194304),
+    ("6", 6, 1440, 1800, 54000, 4194304),
+    ("6_low_raw", 6, 1440, 1800, 54000, 1375600),
+)
 
 
 def _require(condition: bool, message: str) -> None:
@@ -71,6 +76,8 @@ class ExchangeTraceFixture:
         ]
 
     async def _message(self) -> dict[str, Any]:
+        from aiohttp import WSMsgType
+
         _require(self.ws is not None, "Native WebSocket was not opened")
         async with asyncio.timeout(10):
             message = await self.ws.receive()
@@ -378,6 +385,13 @@ class ExchangeTraceFixture:
             "additional_export_json_peak_bytes": peak,
         }
 
+    def _long_history_writer(
+        self, name: str, ordinal: int
+    ) -> Any:
+        if name == "6_low_raw":
+            return self._extra_reports_reply
+        return self._reply if ordinal % 37 == 0 else None
+
     async def _long_history(self) -> dict[str, Any]:
         """Retain initial real Start proof plus accelerated long-session traffic."""
         from homeassistant.helpers import device_registry as dr
@@ -386,11 +400,7 @@ class ExchangeTraceFixture:
         _require(len(devices) == 1, "Long capture must own exactly one synthetic device")
         initial_words = self.peer.words
         cases = {}
-        for name, hours, polls, operations, events, raw_bytes in (
-            ("4", 4, 960, 1200, 36000, 4194304),
-            ("6", 6, 1440, 1800, 54000, 4194304),
-            ("6_low_raw", 6, 1440, 1800, 54000, 1375600),
-        ):
+        for name, hours, polls, operations, events, raw_bytes in _LONG_HISTORY_CASES:
             self.peer.query_response_writer = None
             self.peer.words = initial_words
             await self._poll()
@@ -419,11 +429,11 @@ class ExchangeTraceFixture:
             _require(len(self.peer.profile_controls) == before + 1
                      and self.entry.runtime_data.health.latest_command.outcome == "confirmed",
                      "Long capture Start was not independently sent once and confirmed")
+            extra_report_polls = 0
             for ordinal in range(1, polls + 1):
-                if name == "6_low_raw":
-                    self.peer.query_response_writer = self._extra_reports_reply
-                else:
-                    self.peer.query_response_writer = self._reply if ordinal % 37 == 0 else None
+                writer = self._long_history_writer(name, ordinal)
+                extra_report_polls += int(writer is not None)
+                self.peer.query_response_writer = writer
                 await self._poll()
             await self._level("WARNING")
             data = await self._download(self.entry, f"long_history_{name}h")
@@ -448,7 +458,7 @@ class ExchangeTraceFixture:
                          "Long-session history lost Start, ordinary polls or complete evidence")
             cases[name] = {
                 "status": "passed", "ordinary_polls": polls, "control_operations": 1,
-                "extra_report_polls": polls if name == "6_low_raw" else polls // 37,
+                "extra_report_polls": extra_report_polls,
                 "retained": trace["retained"],
                 "omitted": trace["omitted"], "first_operation": retained[0]["kind"],
                 "reference_warning_absent": "capture_capacity_warning" not in {
@@ -531,6 +541,9 @@ class ExchangeTraceFixture:
         }
 
     async def exercise(self, http_port: int) -> None:
+        from aiohttp import ClientSession
+        from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+
         self.receipt["status"] = "running"
         self.url = f"http://127.0.0.1:{http_port}"
         try:
@@ -700,6 +713,8 @@ class ExchangeTraceFixture:
 
     async def close(self) -> None:
         """Attempt every owned cleanup even when another cleanup fails."""
+        from homeassistant.config_entries import ConfigEntryState
+
         errors = []
 
         async def finish(name: str, action: Any) -> None:
