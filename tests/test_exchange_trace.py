@@ -322,11 +322,13 @@ def test_all_three_limits_at_and_beyond_the_same_boundary(
     """An added operation evicts the entire oldest one, not arbitrary events."""
     trace = ExchangeTrace()
     trace.start(preferences)
+    assert retained["events"] % retained["operations"] == 0
+    events_per_operation = retained["events"] // retained["operations"]
     for number in range(retained["operations"]):
         trace.begin("poll", number=number)
         size = chunk_size + 1 if number < larger_chunks else chunk_size
         trace.raw("rx", b"x" * size, stage="read")
-        for _ in range(29):
+        for _ in range(events_per_operation - 1):
             trace.event("observation")
         trace.finish("success")
     boundary = trace.export()
@@ -341,7 +343,7 @@ def test_all_three_limits_at_and_beyond_the_same_boundary(
 
     trace.begin("control", number=retained["operations"])
     trace.raw("tx", b"y" * (chunk_size + 1), stage="write_submitted")
-    for _ in range(29):
+    for _ in range(events_per_operation - 1):
         trace.event("observation")
     trace.finish("confirmed")
     exported = trace.export()
@@ -351,7 +353,7 @@ def test_all_three_limits_at_and_beyond_the_same_boundary(
     )
     assert exported["omitted"] == {
         "operations": 1,
-        "events": 30,
+        "events": events_per_operation,
         "raw_bytes": chunk_size + 1,
         "metadata": 0,
     }
@@ -380,19 +382,21 @@ def test_operation_pressure_alone_preserves_newest_complete_operations() -> None
 
 def test_event_pressure_evicts_oldest_operation_before_current_events() -> None:
     """Event pressure alone applies the same oldest-operation retention rule."""
+    preferences = CapturePreferences()
+    fill_count = preferences.events - 1
     trace = ExchangeTrace()
-    trace.start(CapturePreferences())
+    trace.start(preferences)
     trace.begin("older")
     trace.event("first")
     trace.event("second")
     trace.finish("success")
     trace.begin("current")
-    for index in range(53999):
+    for index in range(fill_count):
         trace.event("observed", index=index)
     trace.finish("success")
     exported = trace.export()
     assert [operation["kind"] for operation in exported["operations"]] == ["current"]
-    assert exported["retained"]["events"] == 53999
+    assert exported["retained"]["events"] == fill_count
     assert exported["omitted"]["operations"] == 1
     assert exported["omitted"]["events"] == 2
     assert not exported["operations"][0]["partial"]
