@@ -81,6 +81,17 @@ def _coordinator(hass: HomeAssistant, *, controls: bool = False):
     return entry, coordinator
 
 
+def _retarget_client(
+    coordinator: UplusRebornCoordinator,
+    port: int,
+    **overrides: object,
+) -> None:
+    """Retarget loopback transport without dropping coordinator callbacks."""
+    coordinator.client = replace(
+        coordinator.client, host="127.0.0.1", port=port, **overrides
+    )
+
+
 async def test_snapshot_logs_only_meaningful_deltas_and_health_ages(
     hass: HomeAssistant,
     standby_snapshot: DeviceSnapshot,
@@ -237,10 +248,9 @@ async def test_debug_off_timeout_preserves_failure_evidence_without_repeated_err
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     async with server:
         entry, coordinator = _coordinator(hass)
-        coordinator.client = UwtClient(
-            "127.0.0.1",
-            DEVICE_ID,
-            port=server.sockets[0].getsockname()[1],
+        _retarget_client(
+            coordinator,
+            server.sockets[0].getsockname()[1],
             timeout=0.02,
         )
         # Independent assigned counters must not be silently conflated.
@@ -333,10 +343,9 @@ async def test_debug_off_dispatched_failure_keeps_original_evidence_without_retr
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     async with server:
         entry, coordinator = _coordinator(hass, controls=True)
-        coordinator.client = UwtClient(
-            "127.0.0.1",
-            DEVICE_ID,
-            port=server.sockets[0].getsockname()[1],
+        _retarget_client(
+            coordinator,
+            server.sockets[0].getsockname()[1],
             control_timeout=0.1,
         )
         coordinator.async_set_updated_data(_snapshot(_standby_words()))
@@ -544,9 +553,7 @@ async def test_control_logs_proof_boundaries_without_identifiers_or_retry(
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     async with server:
         entry, coordinator = _coordinator(hass, controls=True)
-        coordinator.client = UwtClient(
-            "127.0.0.1", DEVICE_ID, port=server.sockets[0].getsockname()[1]
-        )
+        _retarget_client(coordinator, server.sockets[0].getsockname()[1])
         coordinator.async_set_updated_data(_snapshot(_standby_words()))
         coordinator.stage_program("upper", "spin")
         coordinator.stage_settings("upper", spin_rpm=400)
@@ -790,11 +797,7 @@ async def test_malformed_stream_logs_only_bounded_context(
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     async with server:
         entry, coordinator = _coordinator(hass)
-        coordinator.client = replace(
-            coordinator.client,
-            host="127.0.0.1",
-            port=server.sockets[0].getsockname()[1],
-        )
+        _retarget_client(coordinator, server.sockets[0].getsockname()[1])
         await coordinator.async_refresh()
         await asyncio.wait_for(closed.wait(), 1)
         assert coordinator.health.last_error.cause == cause
@@ -882,9 +885,7 @@ async def test_cleanup_cancellation_preserves_dispatched_outcome(
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     async with server:
         entry, coordinator = _coordinator(hass, controls=True)
-        coordinator.client = UwtClient(
-            "127.0.0.1", DEVICE_ID, port=server.sockets[0].getsockname()[1]
-        )
+        _retarget_client(coordinator, server.sockets[0].getsockname()[1])
         coordinator.async_set_updated_data(_snapshot(_standby_words()))
         coordinator.stage_program("upper", "spin")
         coordinator.stage_settings("upper", spin_rpm=400)
@@ -985,11 +986,7 @@ async def test_alarm_query_retry_counters_update_with_debug_off_and_on(
     async with server:
         entry, coordinator = _coordinator(hass)
         entry.mock_state(hass, ConfigEntryState.LOADED)
-        coordinator.client = replace(
-            coordinator.client,
-            host="127.0.0.1",
-            port=server.sockets[0].getsockname()[1],
-        )
+        _retarget_client(coordinator, server.sockets[0].getsockname()[1])
         await coordinator.async_refresh()
         assert coordinator.health.alarm_query_retries == 1
         off_diagnostics = await async_get_config_entry_diagnostics(hass, entry)
