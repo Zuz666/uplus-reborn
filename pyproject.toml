@@ -22,7 +22,7 @@ test = [
 required-version = ">=0.13.4"
 default-groups = ["research"]
 # Minimum Home Assistant Core 2026.2.3 and Core-owned packages live in the
-# digest-pinned official base image (tools/Dockerfile), never duplicated in uv.lock.
+# digest-pinned official base image (tools/docker/test/Dockerfile), never duplicated in uv.lock.
 exclude-dependencies = [
     "homeassistant",
     "aiohttp",

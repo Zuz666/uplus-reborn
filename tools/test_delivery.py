@@ -519,9 +519,11 @@ class DockerWorkflowTests(Workspace):
     def setUp(self):
         super().setUp()
         self.repo = self.root / "repo with spaces"
-        (self.repo / "tools").mkdir(parents=True)
-        (self.repo / "tools/Dockerfile").write_text(
-            TOOL.with_name("Dockerfile").read_text(encoding="utf-8"), encoding="utf-8")
+        for target in delivery.DOCKER_TARGETS:
+            dockerfile_path = self.repo / delivery.DOCKERFILES[target]
+            dockerfile_path.parent.mkdir(parents=True, exist_ok=True)
+            source = TOOL.parent.parent / delivery.DOCKERFILES[target]
+            dockerfile_path.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
         (self.repo / "tools/ha_smoke.py").write_text(
             'CORE_COMPONENTS = ("homeassistant", "http")\n'
             'BOOTSTRAP_COMPONENTS = (*CORE_COMPONENTS, "sensor")\n',
@@ -562,26 +564,58 @@ class DockerWorkflowTests(Workspace):
 
     def test_current_recipe_changes_do_not_invalidate_minimum_core_dependencies(self):
         before = {target: delivery.docker_image_tag(self.repo, target) for target in delivery.DOCKER_TARGETS}
-        recipe = self.repo / "tools/Dockerfile"
+        recipe = self.repo / delivery.DOCKERFILES["core-current"]
         recipe.write_text(recipe.read_text(encoding="utf-8") + "\nENV CURRENT_RECIPE_BOUNDARY=changed\n", encoding="utf-8")
         self.assertNotEqual(before["core-current"], delivery.docker_image_tag(self.repo, "core-current"))
         self.assertEqual(before["test"], delivery.docker_image_tag(self.repo, "test"))
 
-    def test_shared_python_recipe_and_bootstrap_inputs_invalidate_both_targets(self):
-        for change in ("node", "bootstrap"):
+    def test_per_target_node_changes_isolate_and_bootstrap_invalidates_both(self):
+        for changed_target in delivery.DOCKER_TARGETS:
             before = {target: delivery.docker_image_tag(self.repo, target) for target in delivery.DOCKER_TARGETS}
-            if change == "node":
-                path = self.repo / "tools/Dockerfile"
-                path.write_text(
-                    path.read_text(encoding="utf-8").replace("node:22.23.3-alpine3.24@", "node:22.24.0-alpine3.24@", 1),
-                    encoding="utf-8",
-                )
-            else:
-                path = self.repo / "tools/ha_smoke.py"
-                path.write_text(path.read_text(encoding="utf-8").replace('"http"', '"http", "websocket_api"'), encoding="utf-8")
+            path = self.repo / delivery.DOCKERFILES[changed_target]
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("node:22.23.3-alpine3.24@", "node:22.24.0-alpine3.24@", 1),
+                encoding="utf-8",
+            )
             for target in delivery.DOCKER_TARGETS:
-                with self.subTest(change=change, target=target):
-                    self.assertNotEqual(before[target], delivery.docker_image_tag(self.repo, target))
+                with self.subTest(changed_target=changed_target, target=target):
+                    if target == changed_target:
+                        self.assertNotEqual(before[target], delivery.docker_image_tag(self.repo, target))
+                    else:
+                        self.assertEqual(before[target], delivery.docker_image_tag(self.repo, target))
+        before = {target: delivery.docker_image_tag(self.repo, target) for target in delivery.DOCKER_TARGETS}
+        smoke_path = self.repo / "tools/ha_smoke.py"
+        smoke_path.write_text(smoke_path.read_text(encoding="utf-8").replace('"http"', '"http", "websocket_api"'), encoding="utf-8")
+        for target in delivery.DOCKER_TARGETS:
+            with self.subTest(change="bootstrap", target=target):
+                self.assertNotEqual(before[target], delivery.docker_image_tag(self.repo, target))
+
+    def test_invalid_stage_layout_and_cross_target_dependencies_are_rejected(self):
+        test_recipe = self.repo / delivery.DOCKERFILES["test"]
+        original_test = test_recipe.read_text(encoding="utf-8")
+        for bad_recipe in (
+            "FROM python:3.13 AS test\n",
+            "FROM node:22 AS node\nFROM python:3.13 AS wrong\n",
+            "FROM node:22 AS node\nFROM python:3.13 AS test\nCOPY --from=0 /a /b\n",
+        ):
+            with self.subTest(target="test", bad_recipe=bad_recipe):
+                test_recipe.write_text(bad_recipe, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    delivery.docker_build_inputs(self.repo, "test")
+        test_recipe.write_text(original_test, encoding="utf-8")
+
+        current_recipe = self.repo / delivery.DOCKERFILES["core-current"]
+        original_current = current_recipe.read_text(encoding="utf-8")
+        for bad_recipe in (
+            "FROM node:22 AS node\nFROM test AS core-current\n",
+            "FROM node:22 AS node\nFROM python:3.14 AS core-current\nCOPY --from=test /a /b\n",
+            "FROM node:22 AS node\nFROM python:3.14 AS core-current\nCOPY --from=0 /a /b\n",
+        ):
+            with self.subTest(target="core-current", bad_recipe=bad_recipe):
+                current_recipe.write_text(bad_recipe, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    delivery.docker_build_inputs(self.repo, "core-current")
+        current_recipe.write_text(original_current, encoding="utf-8")
 
     def fake_docker(self, mode: str) -> Path:
         helper = self.root / "fake_docker.py"

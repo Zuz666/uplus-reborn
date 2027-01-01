@@ -19,6 +19,7 @@ import zipfile
 from pathlib import Path
 
 from delivery import (
+    DOCKERFILES,
     PACKAGE,
     _member_name,
     _no_links,
@@ -38,10 +39,10 @@ CORE_CURRENT_IMAGE_RE = re.compile(
 
 
 def pinned_core_version(dockerfile_text: str) -> str:
-    """Return the pinned core-current Home Assistant version from tools/Dockerfile."""
+    """Return the pinned core-current Home Assistant version from tools/docker/core-current/Dockerfile."""
     match = CORE_CURRENT_IMAGE_RE.search(dockerfile_text)
     if match is None:
-        raise ValueError("Missing pinned current Core version in tools/Dockerfile")
+        raise ValueError("Missing pinned current Core version in tools/docker/core-current/Dockerfile")
     return match.group(1)
 
 
@@ -129,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     if output.exists():
         parser.error("Output directory is occupied; retain previous evidence")
     started = time.monotonic()
-    core_version = pinned_core_version((TOOLS / "Dockerfile").read_text(encoding="utf-8"))
+    core_version = pinned_core_version((TOOLS.parent / DOCKERFILES["core-current"]).read_text(encoding="utf-8"))
     installer_mode = installer_mode_for_core(core_version)
     result = {"schema": 1, "scenario": "published-hacs", "status": "running", "success": False,
               "repository": args.repository, "tag": args.tag, "baseline": args.baseline,

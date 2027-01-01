@@ -28,6 +28,10 @@ PACKAGE = "custom_components/uplus_reborn"
 HEX256 = re.compile(r"[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 DOCKER_TARGETS = ("test", "core-current")
+DOCKERFILES = {
+    "test": "tools/docker/test/Dockerfile",
+    "core-current": "tools/docker/core-current/Dockerfile",
+}
 DOCKER_UNAVAILABLE_EXIT = 2
 EXCLUDED = frozenset({
     ".git", ".local", ".venv", "venv", "node_modules", "__pycache__",
@@ -437,7 +441,7 @@ def docker_build_inputs(repo: Path, target: str) -> dict[str, bytes]:
             raise ValueError(f"Missing Docker recipe input: {relative}")
         return path.read_text(encoding="utf-8")
 
-    recipe = text("tools/Dockerfile")
+    recipe = text(DOCKERFILES[target])
     stages: list[tuple[int, str]] = []
     continued, offset = False, 0
     for line in recipe.splitlines(keepends=True):
@@ -451,15 +455,12 @@ def docker_build_inputs(repo: Path, target: str) -> dict[str, bytes]:
             stages.append((offset, match.group(1)))
         continued = line.rstrip().endswith("\\")
         offset += len(line)
-    if [name for _, name in stages] != ["node", "test", "core-current"]:
-        raise ValueError("Docker recipe must declare named node, test and core-current stages")
-    sections = {name: recipe[start:stages[index + 1][0] if index + 1 < len(stages) else len(recipe)]
-                for index, (start, name) in enumerate(stages)}
-    selected = recipe[:stages[0][0]] + sections["node"] + sections[target]
-    if re.search(r"--from=[0-9]+\b", selected) or target == "core-current" and re.search(
-            r"(?im)^FROM[ \t]+test\b|--from=test\b", selected):
+    if [name for _, name in stages] != ["node", target]:
+        raise ValueError(f"Docker recipe for {target} must declare named node and {target} stages")
+    if re.search(r"--from=[0-9]+\b", recipe) or target == "core-current" and re.search(
+            r"(?im)^FROM[ \t]+test\b|--from=test\b", recipe):
         raise ValueError("Stage-specific inputs require named dependencies; current Core cannot depend on test")
-    inputs = {"Dockerfile": selected.encode("utf-8")}
+    inputs = {"Dockerfile": recipe.encode("utf-8")}
     if target == "test":
         project_text, lock_text = text("pyproject.toml"), text("uv.lock")
         project, lock = tomllib.loads(project_text), tomllib.loads(lock_text)

@@ -73,7 +73,8 @@ The root `uv.lock` covers only the integration's declared discovery dependency,
 test-harness plugins, Ruff, and local research tooling—not the Home Assistant
 Core packages installed by HACS. Both the minimum supported Core (`2026.2.3`) and
 current Core (`2026.12.4`) test environments come from digest-pinned official
-Home Assistant container images declared in `tools/Dockerfile`. Keep the
+Home Assistant container images declared in `tools/docker/test/Dockerfile` and
+`tools/docker/core-current/Dockerfile`. Keep the
 minimum-Core compatibility image confined to offline Docker verification and
 trusted synthetic inputs; never deploy that image in production or use it to
 process untrusted files. A minimum compatible Core version is not a

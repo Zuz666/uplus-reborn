@@ -25,6 +25,7 @@ from zipfile import BadZipFile, ZipFile
 
 import ha_smoke as smoke
 from delivery import (
+    DOCKERFILES,
     append_github_output,
     extract_artifact,
     load_artifact,
@@ -38,7 +39,7 @@ PROFILE_MANAGEMENT_MIN_VERSION = (1, 1, 0)
 UPGRADE_RELEVANT_FILES = frozenset({
     "tools/ha_smoke.py",
     "tools/upgrade_smoke.py",
-    "tools/Dockerfile",
+    *DOCKERFILES.values(),
     "tools/delivery.py",
     "tools/release.py",
     "hacs.json",

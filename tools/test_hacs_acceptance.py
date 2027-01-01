@@ -230,7 +230,7 @@ class UpstreamArchiveTests(unittest.TestCase):
 
 class CoreInstallerSelectionTests(unittest.TestCase):
     def test_selects_marketplace_for_2026_11_plus_and_hacs_earlier(self):
-        dockerfile = (Path(__file__).with_name("Dockerfile")).read_text(encoding="utf-8")
+        dockerfile = (Path(__file__).parent / "docker" / "core-current" / "Dockerfile").read_text(encoding="utf-8")
         pinned = pinned_core_version(dockerfile)
         self.assertEqual(installer_mode_for_core(pinned), "marketplace")
         sample_dockerfile = (

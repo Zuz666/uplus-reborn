@@ -172,7 +172,7 @@ is reused only when that binding matches and inputs remained stable during the
 run. Failed/interrupted/changed results are never reusable.
 
 Example, running inside the reproducible Docker test image (built once from
-`tools/Dockerfile` + `uv.lock`; if the Docker daemon is unavailable, the command
+`tools/docker/test/Dockerfile` + `uv.lock`; if the Docker daemon is unavailable, the command
 stops immediately with `DOCKER_UNAVAILABLE` and exit code 2):
 
 ```sh
@@ -197,10 +197,12 @@ files remain identical; transfer checks still bind the exact archive SHA-256.
 
 `delivery.py docker-context --target test --output build/test-context` creates a
 new minimal build context; `--target core-current` selects the other environment.
-The shared `node` stage copies only the Node.js binary and its license from a
-version/digest-pinned official Alpine Node image into both Alpine-based official
-Home Assistant Core stages (`test` for minimum `2026.2.3`, and `core-current`
-for `2026.12.4`). Minimum `test` layers only the frozen hash-verified `test`
+Each target has its own Dockerfile (`tools/docker/test/Dockerfile` for minimum
+`2026.2.3`, and `tools/docker/core-current/Dockerfile` for `2026.12.4`) so
+Dependabot updates `core-current` independently without touching the minimum
+`test` stage. Each recipe copies only the Node.js binary and its license from a
+version/digest-pinned official Alpine Node stage into its Alpine-based official
+Home Assistant Core stage. Minimum `test` layers only the frozen hash-verified `test`
 harness plugins and Ruff from `uv.lock` (`exclude-dependencies` keeps Core-owned
 packages untouched from the official `2026.2.3` base image) and checks that
 Core's manifests still satisfy the smoke dependency closure. Both environments
@@ -722,7 +724,7 @@ Recorder initialization precedes entity listeners. All appliance traffic remains
 synthetic loopback; this verifies package loading and data preservation, not a
 HACS download or hardware behavior. Current-Core PR CI also runs an advisory
 baseline-to-candidate `--allow-additive` upgrade guard automatically whenever
-integration code, `tools/Dockerfile`, `hacs.json`, or delivery/upgrade tooling
+integration code, `tools/docker/test/Dockerfile`, `tools/docker/core-current/Dockerfile`, `hacs.json`, or delivery/upgrade tooling
 changes. Real published Marketplace/HACS acceptance remains separate.
 
 For actual published downloads, use the maintained
