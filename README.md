@@ -70,10 +70,30 @@ setup, and account credentials are never stored.
 - **HWD120-B1558U** already connected to your routed local network with TCP port
   `56800` reachable from Home Assistant.
 
-### Install via HACS (recommended)
+### Install via Home Assistant Marketplace (recommended, Home Assistant 2026.11+)
 
 Check [GitHub Releases](https://github.com/Zuz666/uplus-reborn/releases) and
 [CHANGELOG](CHANGELOG.md) for current release notes.
+
+Home Assistant `2026.11` and newer include the built-in
+[Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
+— no separate HACS installation is required. Adding a custom repository requires
+a connected GitHub account (Marketplace prompts via GitHub device sign-in if not
+yet connected).
+
+1. Go to **Settings → Marketplace** (accept the first-time community warning if
+   prompted).
+2. In the upper-right corner, select **Add from link**.
+3. Under **GitHub link**, enter `https://github.com/Zuz666/uplus-reborn` (or
+   `Zuz666/uplus-reborn`) and select **Add** (choose **Integration** under
+   **Type** if prompted).
+4. Open **U+ Reborn** from the list, select **Install**, review the version, and
+   select **Install**.
+5. If setup does not open automatically, restart Home Assistant if prompted and
+   continue with [Setup](#setup). Always restart Home Assistant after updating
+   an already-installed version.
+
+### Install via HACS (Home Assistant 2026.2.3–2026.10.x)
 
 1. In Home Assistant, open **HACS**, click the top-right **⋮** menu, and choose
    **Custom repositories**.
@@ -81,7 +101,9 @@ Check [GitHub Releases](https://github.com/Zuz666/uplus-reborn/releases) and
 3. Open **U+ Reborn** and download the latest stable release.
 4. Restart Home Assistant.
 
-For development or isolated testing without HACS packaging, copy
+### Manual installation
+
+For development or isolated testing without Marketplace or HACS packaging, copy
 `custom_components/uplus_reborn` into your Home Assistant `custom_components`
 directory and restart Home Assistant.
 
