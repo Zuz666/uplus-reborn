@@ -66,7 +66,7 @@ setup, and account credentials are never stored.
 ### Prerequisites
 
 - **Home Assistant Core `2026.2.3` or newer** (tested in CI against `2026.2.3`
-  and `2026.11.2`; local brand icons require Home Assistant `2026.3+`).
+  and `2026.12.4`; local brand icons require Home Assistant `2026.3+`).
 - **HWD120-B1558U** already connected to your routed local network with TCP port
   `56800` reachable from Home Assistant.
 
