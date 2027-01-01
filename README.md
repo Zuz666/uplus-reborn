@@ -7,7 +7,7 @@
 [![GitHub ZIP Downloads](https://img.shields.io/github/downloads/Zuz666/uplus-reborn/uplus_reborn.zip?displayAssetName=false&style=flat-square)](https://github.com/Zuz666/uplus-reborn/releases)
 [![GitHub last commit](https://img.shields.io/github/last-commit/Zuz666/uplus-reborn/master?style=flat-square)](https://github.com/Zuz666/uplus-reborn/commits/master)
 [![GitHub code size](https://img.shields.io/github/languages/code-size/Zuz666/uplus-reborn?style=flat-square)](https://github.com/Zuz666/uplus-reborn)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg?style=flat-square)](https://www.hacs.xyz/docs/faq/custom_repositories/)
+[![Marketplace / HACS Custom](https://img.shields.io/badge/Marketplace_%2F_HACS-Custom-orange.svg?style=flat-square)](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
 [![CI](https://img.shields.io/github/actions/workflow/status/Zuz666/uplus-reborn/ci.yml?branch=master&label=CI&style=flat-square)](https://github.com/Zuz666/uplus-reborn/actions/workflows/ci.yml)
 
 Local Home Assistant integration for the **Haier HWD120-B1558U** dual-drum
@@ -70,6 +70,8 @@ setup, and account credentials are never stored.
 - **HWD120-B1558U** already connected to your routed local network with TCP port
   `56800` reachable from Home Assistant.
 
+<!-- ha-marketplace:exclude-start -->
+
 ### Install via Home Assistant Marketplace (recommended, Home Assistant 2026.11+)
 
 Check [GitHub Releases](https://github.com/Zuz666/uplus-reborn/releases) and
@@ -81,6 +83,10 @@ Home Assistant `2026.11` and newer include the built-in
 a connected GitHub account (Marketplace prompts via GitHub device sign-in if not
 yet connected).
 
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Zuz666&repository=uplus-reborn&category=integration)
+
+Or add it manually in Home Assistant:
+
 1. Go to **Settings → Marketplace** (accept the first-time community warning if
    prompted).
 2. In the upper-right corner, select **Add from link**.
@@ -89,11 +95,15 @@ yet connected).
    **Type** if prompted).
 4. Open **U+ Reborn** from the list, select **Install**, review the version, and
    select **Install**.
-5. If setup does not open automatically, restart Home Assistant if prompted and
+5. Restart Home Assistant if prompted. If setup does not open automatically,
    continue with [Setup](#setup). Always restart Home Assistant after updating
    an already-installed version.
 
 ### Install via HACS (Home Assistant 2026.2.3–2026.10.x)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Zuz666&repository=uplus-reborn&category=integration)
+
+Or add it manually in HACS:
 
 1. In Home Assistant, open **HACS**, click the top-right **⋮** menu, and choose
    **Custom repositories**.
@@ -106,6 +116,8 @@ yet connected).
 For development or isolated testing without Marketplace or HACS packaging, copy
 `custom_components/uplus_reborn` into your Home Assistant `custom_components`
 directory and restart Home Assistant.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 
