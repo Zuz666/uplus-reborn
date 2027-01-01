@@ -200,7 +200,7 @@ new minimal build context; `--target core-current` selects the other environment
 The shared `node` stage copies only the Node.js binary and its license from a
 version/digest-pinned official Alpine Node image into both Alpine-based official
 Home Assistant Core stages (`test` for minimum `2026.2.3`, and `core-current`
-for `2026.11.2`). Minimum `test` layers only the frozen hash-verified `test`
+for `2026.12.4`). Minimum `test` layers only the frozen hash-verified `test`
 harness plugins and Ruff from `uv.lock` (`exclude-dependencies` keeps Core-owned
 packages untouched from the official `2026.2.3` base image) and checks that
 Core's manifests still satisfy the smoke dependency closure. Both environments
@@ -238,7 +238,7 @@ coordinator, entities, decoder or transport. Each run uses a fresh temporary
 config and unloads/stops afterward.
 
 Use `tools/delivery.py docker` to run against the immutable container images
-(`--target core-current` for Home Assistant 2026.11.2 on Python 3.14; `--target test`
+(`--target core-current` for Home Assistant 2026.12.4 on Python 3.14; `--target test`
 for minimum supported Core 2026.2.3 on Python 3.13). Images are reused by their
 stage-specific input fingerprints without checking mutable `.venv` state.
 If Docker is unavailable, stop the workflow and notify the user.
@@ -353,10 +353,10 @@ acceptance; only a successful recorded execution proves it.
 
 The versioned public Core contracts are the native logger commands
 ([2026.2.3](https://github.com/home-assistant/core/blob/2026.2.3/homeassistant/components/logger/websocket_api.py),
-[2026.11.2](https://github.com/home-assistant/core/blob/2026.11.2/homeassistant/components/logger/websocket_api.py))
+[2026.12.4](https://github.com/home-assistant/core/blob/2026.12.4/homeassistant/components/logger/websocket_api.py))
 and authenticated `/api/diagnostics/config_entry/{entry_id}` download
 ([2026.2.3](https://github.com/home-assistant/core/blob/2026.2.3/homeassistant/components/diagnostics/__init__.py),
-[2026.11.2](https://github.com/home-assistant/core/blob/2026.11.2/homeassistant/components/diagnostics/__init__.py)).
+[2026.12.4](https://github.com/home-assistant/core/blob/2026.12.4/homeassistant/components/diagnostics/__init__.py)).
 The fixture does not read private Core logger storage or invoke diagnostic
 callbacks in place of these native requests.
 
@@ -673,7 +673,7 @@ license and attribution remain separately defined by README and `docs/LICENSE`.
 | Metadata and packaging | Manifest/project/uv root agree; dated notes; committed-byte, licensed, root-layout ZIP; rejection of unsafe/incomplete/occupied candidates |
 | Standalone tooling | Windows and Ubuntu artifact/release boundary regressions, including stale SHA, duplicate tag, version rollback and failed required checks |
 | HA contracts | Full pytest and Ruff in the frozen Docker test image |
-| Real Core | 2026.2.3 and 2026.11.2: standby, execution, profiles including restart, discovery, discovery-identification and native exchange-trace |
+| Real Core | 2026.2.3 and 2026.12.4: standby, execution, profiles including restart, discovery, discovery-identification and native exchange-trace |
 | Public surface | Markdown/Mermaid, actual issue/PR/private-report routes, hosted CI and effective protection settings |
 | HACS | Separate actual source-tree bootstrap and published-ZIP installation/upgrade; exact installed-member comparison |
 

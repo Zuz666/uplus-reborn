@@ -232,9 +232,14 @@ class CoreInstallerSelectionTests(unittest.TestCase):
     def test_selects_marketplace_for_2026_11_plus_and_hacs_earlier(self):
         dockerfile = (Path(__file__).with_name("Dockerfile")).read_text(encoding="utf-8")
         pinned = pinned_core_version(dockerfile)
-        self.assertEqual(pinned, "2026.11.2")
         self.assertEqual(installer_mode_for_core(pinned), "marketplace")
+        sample_dockerfile = (
+            f"FROM ghcr.io/home-assistant/home-assistant:2026.2.3@sha256:{'a' * 64} AS test\n"
+            f"FROM ghcr.io/home-assistant/home-assistant:2026.12.4@sha256:{'b' * 64} AS core-current\n"
+        )
+        self.assertEqual(pinned_core_version(sample_dockerfile), "2026.12.4")
         self.assertEqual(installer_mode_for_core("2026.11.0"), "marketplace")
+        self.assertEqual(installer_mode_for_core("2026.12.4"), "marketplace")
         self.assertEqual(installer_mode_for_core("2026.10.2"), "hacs")
         self.assertEqual(installer_mode_for_core("2026.2.3"), "hacs")
 
