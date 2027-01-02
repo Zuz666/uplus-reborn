@@ -19,6 +19,7 @@ from pathlib import Path
 
 import github_api as github
 from delivery import (
+    DOCKERFILES,
     _json,
     _no_links,
     append_github_output,
@@ -47,7 +48,7 @@ POLICY_FILES = (
     "tools/release.py", "tools/publish_release.py", "tools/delivery.py", "tools/ha_smoke.py", "tools/discovery_fixture.py",
     "tools/github_api.py",
     ".github/actions/build-image/action.yml",
-    "tools/Dockerfile", "pyproject.toml", "uv.lock", "package.json", "package-lock.json",
+    *DOCKERFILES.values(), "pyproject.toml", "uv.lock", "package.json", "package-lock.json",
 )
 
 
@@ -184,9 +185,9 @@ def produce(repo: Path, candidate: Path, metadata: dict, context: dict) -> dict:
 
 
 def expected_core_versions(repo: Path, commit: str) -> dict[str, str]:
-    recipe = git(repo, "show", f"{commit}:tools/Dockerfile").decode()
     versions: dict[str, str] = {}
     for target in TARGETS:
+        recipe = git(repo, "show", f"{commit}:{DOCKERFILES[target]}").decode()
         match = re.search(
             rf"(?m)^FROM ghcr\.io/home-assistant/home-assistant:([^@ ]+)@sha256:[0-9a-f]{{64}} AS {re.escape(target)}$",
             recipe,

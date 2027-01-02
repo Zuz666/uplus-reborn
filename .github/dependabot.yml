@@ -14,7 +14,7 @@ updates:
           - pytest-homeassistant-custom-component
         update-types: [minor, patch]
     ignore:
-      # Minimum-Core test harness stays pinned to 2026.2.3 (matching hacs.json and tools/Dockerfile).
+      # Minimum-Core test harness stays pinned to 2026.2.3 (matching hacs.json and tools/docker/test/Dockerfile).
       - dependency-name: "pytest-homeassistant-custom-component"
   - package-ecosystem: npm
     directory: /
@@ -39,9 +39,26 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
   - package-ecosystem: docker
-    directory: /tools
+    directory: /tools/docker/test
     schedule:
       interval: weekly
     labels: [dependencies, "type:chore", "area:ci-release"]
     commit-message:
       prefix: chore(deps)
+    ignore:
+      # Minimum supported Core stays pinned to 2026.2.3, matching hacs.json.
+      - dependency-name: "home-assistant/home-assistant"
+      # Keep Node on the LTS 22 line matching CI setup-node and RUN test check.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directory: /tools/docker/core-current
+    schedule:
+      interval: weekly
+    labels: [dependencies, "type:chore", "area:ci-release"]
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # Keep Node on the LTS 22 line matching CI setup-node and RUN test check.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

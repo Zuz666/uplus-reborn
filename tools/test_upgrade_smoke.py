@@ -304,6 +304,8 @@ class PrUpgradeApplicabilityTests(unittest.TestCase):
     def test_relevance_predicate_and_git_selection(self) -> None:
         self.assertTrue(is_upgrade_relevant_path("custom_components/uplus_reborn/__init__.py"))
         self.assertTrue(is_upgrade_relevant_path("tools/upgrade_smoke.py"))
+        self.assertTrue(is_upgrade_relevant_path("tools/docker/test/Dockerfile"))
+        self.assertTrue(is_upgrade_relevant_path("tools/docker/core-current/Dockerfile"))
         self.assertFalse(is_upgrade_relevant_path("README.md"))
         self.assertFalse(is_upgrade_relevant_path("tools/release_evidence.py"))
 

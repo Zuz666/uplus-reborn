@@ -172,12 +172,16 @@ class ExpectedCoreVersionsTests(unittest.TestCase):
                 ["git", "-C", str(repo), "config", "commit.gpgsign", "false"],
             ):
                 subprocess.run(cmd, check=True)
-            (repo / "tools").mkdir()
-            dockerfile = (
-                f"FROM ghcr.io/home-assistant/home-assistant:2026.2.3@sha256:{'a' * 64} AS test\n"
-                f"FROM ghcr.io/home-assistant/home-assistant:2026.11.2@sha256:{'b' * 64} AS core-current\n"
+            (repo / "tools" / "docker" / "test").mkdir(parents=True)
+            (repo / "tools" / "docker" / "core-current").mkdir(parents=True)
+            (repo / "tools" / "docker" / "test" / "Dockerfile").write_text(
+                f"FROM ghcr.io/home-assistant/home-assistant:2026.2.3@sha256:{'a' * 64} AS test\n",
+                encoding="utf-8",
             )
-            (repo / "tools" / "Dockerfile").write_text(dockerfile, encoding="utf-8")
+            (repo / "tools" / "docker" / "core-current" / "Dockerfile").write_text(
+                f"FROM ghcr.io/home-assistant/home-assistant:2026.11.2@sha256:{'b' * 64} AS core-current\n",
+                encoding="utf-8",
+            )
             (repo / "hacs.json").write_text(json.dumps({"homeassistant": "2026.2.3"}), encoding="utf-8")
             subprocess.run(["git", "-C", str(repo), "add", "--all"], check=True)
             subprocess.run(["git", "-C", str(repo), "commit", "-qm", "matching"], check=True)
