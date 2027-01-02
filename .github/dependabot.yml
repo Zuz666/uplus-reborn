@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: uv
     directory: /
+    # Update uv.lock without raising minimum-Core lower bounds in pyproject.toml.
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: weekly
     labels: [dependencies, "type:chore", "area:ci-release"]
