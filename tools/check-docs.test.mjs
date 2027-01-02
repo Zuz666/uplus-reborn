@@ -130,8 +130,8 @@ for (const [label, eol] of [["LF", "\n"], ["CRLF", "\r\n"]]) {
     assert.equal(result.status, 0, result.output);
     assert.match(result.output, /Markdown passed/);
     for (const file of collectPublicMarkdown(root)) {
+      assert.ok(result.output.includes(`[Mermaid: ${file}]`), result.output);
       assert.ok(result.output.includes(`Mermaid: ${file} passed.`), result.output);
-      assert.ok(result.output.includes(`scanning ${file}`), result.output);
     }
     assert.equal((result.output.match(/checked 1 diagram in 1 file/g) ?? []).length, 3, result.output);
     assert.doesNotMatch(result.output, /<stdin>|private\.md|excluded\.md|AGENTS\.md/);
